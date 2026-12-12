@@ -33,8 +33,10 @@ try {
     ci: false,
     plugins: [analyzer],
   }, { cwd: checkout, env: { PATH: process.env.PATH, HOME: process.env.HOME } })
-  const current = /^version\\s*=\\s*(\\S+)$/m.exec(readFileSync('gradle.properties', 'utf8'))[1]
-  appendFileSync(process.env.GITHUB_OUTPUT, `version=${release?.nextRelease?.version ?? current}\\n`)
+  const currentMatch = /^version\s*=\s*(\S+)$/m.exec(readFileSync('gradle.properties', 'utf8'))
+  if (!currentMatch) throw new Error('Could not read version from gradle.properties')
+  const current = currentMatch[1]
+  appendFileSync(process.env.GITHUB_OUTPUT, `version=${release?.nextRelease?.version ?? current}\n`)
 } finally {
   rmSync(checkout, { recursive: true, force: true })
 }
