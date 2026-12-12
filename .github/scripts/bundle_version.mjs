@@ -17,7 +17,14 @@ try {
   git('clone', '--quiet', '--shared', '--no-checkout', workspace, '.')
   git('switch', '--quiet', '--detach', process.env.GITHUB_SHA)
   git('fetch', '--quiet', '--no-tags', workspace, '+refs/remotes/origin/main:refs/heads/main',
-    '+refs/remotes/origin/dev:refs/heads/dev', '+refs/notes/*:refs/notes/*')
+    '+refs/notes/*:refs/notes/*')
+  // Personal forks may not carry the upstream dev branch. Keep the dry-run build
+  // usable by evaluating the fork's main history on both configured channels.
+  try {
+    git('show-ref', '--verify', '--quiet', 'refs/heads/dev')
+  } catch {
+    git('branch', 'dev', 'main')
+  }
   git('switch', '--quiet', '-C', channel)
   const release = await semanticRelease({
     branches: config.branches,
@@ -26,8 +33,8 @@ try {
     ci: false,
     plugins: [analyzer],
   }, { cwd: checkout, env: { PATH: process.env.PATH, HOME: process.env.HOME } })
-  const current = /^version\s*=\s*(\S+)$/m.exec(readFileSync('gradle.properties', 'utf8'))[1]
-  appendFileSync(process.env.GITHUB_OUTPUT, `version=${release?.nextRelease?.version ?? current}\n`)
+  const current = /^version\\s*=\\s*(\\S+)$/m.exec(readFileSync('gradle.properties', 'utf8'))[1]
+  appendFileSync(process.env.GITHUB_OUTPUT, `version=${release?.nextRelease?.version ?? current}\\n`)
 } finally {
   rmSync(checkout, { recursive: true, force: true })
 }
